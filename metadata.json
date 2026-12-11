@@ -1,0 +1,6 @@
+{
+  "name": "XELUP",
+  "description": "Xelup : ton esprit, ton rythme. Assistant éducatif IA, fiches de révision et espace d'apprentissage tout-en-un.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
