@@ -2564,7 +2564,7 @@ export default function App() {
       {/* Main Workspace */}
       <main
         className={cn(
-          'flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--background)] pb-14 md:pb-0 transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
+          'flex min-w-0 flex-1 flex-col overflow-hidden bg-black text-white pb-14 md:pb-0 transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]',
           isArtifactOpen && 'md:w-[44%] md:flex-none'
         )}
       >

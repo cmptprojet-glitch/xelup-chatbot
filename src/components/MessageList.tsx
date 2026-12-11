@@ -445,7 +445,6 @@ export function MessageList({
         <PipFlightOverlay flights={flights} accentColor={accentColor} />
 
         <div className="mx-auto w-full max-w-3xl">
-          {/* Centered Pip Hero Stage */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -480,7 +479,7 @@ export function MessageList({
                 ? 'Pip t’écoute parler...'
                 : modelAnnouncement
                   ? `Modèle actif : ${modelAnnouncement}`
-                  : 'Coucou ! Clique sur un outil pour y envoyer Pip'}
+                  : 'Coucou !'}
             </span>
 
             <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1 text-[12px] font-medium text-[var(--foreground)]">
@@ -495,16 +494,9 @@ export function MessageList({
                 </>
               )}
             </div>
-
-            <h1 className="mt-3 text-balance text-2xl font-semibold tracking-tight text-[var(--foreground)] md:text-[30px]">
-              {greetingTitle}
-            </h1>
-            <p className="mx-auto mt-1.5 max-w-xl text-[13.5px] leading-relaxed text-[var(--muted-foreground)]">
-              Clique sur un mode ci-dessous : Pip s&apos;y déplace aussitôt avec sa traînée lumineuse avant de réfléchir dans le chat.
-            </p>
           </motion.div>
 
-          {/* Interactive Pip Quick Modes Row (Expliquer / Pas à pas / Mode examen / Fiche / Scanner) */}
+          {/* Interactive Pip Quick Modes Row */}
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
             {quickStudyModes.map((mode) => {
               const Icon = mode.icon;
@@ -519,9 +511,7 @@ export function MessageList({
                       label: mode.label,
                     });
                     onSelectStudyToolOnly?.(mode.id);
-                    toast.info(`Pip · Mode « ${mode.label} » activé`, {
-                      description: 'Écris ta question ci-dessous ou clique une carte.',
-                    });
+                    toast.info(`Pip · Mode « ${mode.label} » activé`);
                   }}
                   className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)] px-3.5 text-[12.5px] font-medium text-[var(--foreground)] shadow-xs transition-all duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.04] hover:border-[var(--primary)]/50 hover:text-[var(--primary)] active:scale-[0.97]"
                 >
@@ -567,7 +557,7 @@ export function MessageList({
           </div>
 
           {!profile.onboardingCompleted && (
-            <div className="mx-auto mt-5 flex max-w-2xl flex-col items-start justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 sm:flex-row sm:items-center transition-transform duration-200 hover:scale-[1.01]">
+            <div className="mx-auto mt-5 flex max-w-2xl flex-col items-start justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 sm:flex-row sm:items-center">
               <div className="flex items-center gap-3">
                 <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--muted)] text-[var(--primary)]">
                   <UserCheckIcon className="size-4" />
@@ -575,9 +565,6 @@ export function MessageList({
                 <div>
                   <div className="text-[13px] font-semibold text-[var(--foreground)]">
                     Personnalise ton profil étudiant
-                  </div>
-                  <div className="text-[12px] text-[var(--muted-foreground)]">
-                    Choisis ton niveau (Lycée, BTS, BUT, Université...) et tes spécialités.
                   </div>
                 </div>
               </div>
@@ -591,7 +578,7 @@ export function MessageList({
             </div>
           )}
 
-          {/* Balanced 2x2 Action Cards with fluid hover scale + Pip flight */}
+          {/* Balanced 2x2 Action Cards without explanation text */}
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {suggestedActions.map((item, idx) => {
               const Icon = item.icon;
@@ -619,7 +606,7 @@ export function MessageList({
                     }, 180);
                   }}
                   className={cn(
-                    'group flex items-start gap-3 rounded-2xl border bg-[var(--card)] p-4 text-left transition-all duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.018] hover:border-[var(--primary)]/45 hover:shadow-[var(--shadow-card)] active:scale-[0.99]',
+                    'group flex items-center gap-3 rounded-2xl border bg-[var(--card)] p-4 text-left transition-all duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.018] hover:border-[var(--primary)]/45 hover:shadow-[var(--shadow-card)] active:scale-[0.99]',
                     isSelected
                       ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/20'
                       : 'border-[var(--border)]'
@@ -631,9 +618,6 @@ export function MessageList({
                   <div className="min-w-0">
                     <span className="block text-[13.5px] font-semibold text-[var(--foreground)]">
                       {item.title}
-                    </span>
-                    <span className="mt-0.5 block text-[12px] leading-relaxed text-[var(--muted-foreground)]">
-                      {item.description}
                     </span>
                   </div>
                 </motion.button>

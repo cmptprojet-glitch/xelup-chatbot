@@ -529,12 +529,12 @@ ${doc.examinerTraps.map((t) => `- ${t}`).join('\n')}`;
                 </button>
               </div>
 
-              {/* Action Bar: Focus, Generate Flashcards, Similar Exercise in Nova, Save to Course */}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+              {/* Action Bar: Focus, Generate Flashcards, Similar Exercise in Nova, Classer / Cours as Floating Bubbles */}
+              <div className="flex flex-wrap items-center gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => onLaunchFocusForDoc(activeDoc)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 text-[12px] font-medium text-[var(--foreground)] hover:bg-[var(--accent)] whitespace-nowrap"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] px-3 text-[12px] font-medium text-[var(--foreground)] hover:bg-[var(--accent)] shadow-xs transition-transform hover:scale-105 whitespace-nowrap"
                 >
                   <TimerIcon className="size-3.5 text-[var(--primary)]" />
                   <span>Session Focus</span>
@@ -544,7 +544,7 @@ ${doc.examinerTraps.map((t) => `- ${t}`).join('\n')}`;
                   type="button"
                   disabled={isGeneratingDeck}
                   onClick={() => void handleGenerateFlashcards(activeDoc)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 text-[12px] font-medium text-[var(--primary-foreground)] hover:opacity-90 disabled:opacity-60 whitespace-nowrap"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[var(--primary)] px-3.5 text-[12px] font-medium text-[var(--primary-foreground)] hover:opacity-90 disabled:opacity-60 shadow-xs transition-transform hover:scale-105 whitespace-nowrap"
                 >
                   {isGeneratingDeck ? (
                     <Loader2Icon className="size-3.5 animate-spin" />
@@ -554,7 +554,7 @@ ${doc.examinerTraps.map((t) => `- ${t}`).join('\n')}`;
                   <span>
                     {isGeneratingDeck
                       ? 'Création du deck...'
-                      : 'Générer Flashcards'}
+                      : 'Créer deck'}
                   </span>
                 </button>
 
@@ -567,27 +567,27 @@ ${doc.examinerTraps.map((t) => `- ${t}`).join('\n')}`;
                       'explain'
                     )
                   }
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 text-[12px] font-medium text-[var(--primary)] hover:bg-[var(--primary)]/10 whitespace-nowrap"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--primary)]/35 bg-[var(--primary)]/10 px-3 text-[12px] font-medium text-[var(--primary)] hover:bg-[var(--primary)]/20 shadow-xs transition-transform hover:scale-105 whitespace-nowrap"
                 >
                   <SparklesIcon className="size-3.5" />
-                  <span>Exercice similaire (Nova AI)</span>
+                  <span>Exercice similaire</span>
                 </button>
 
                 <div className="relative">
                   <button
                     type="button"
                     onClick={() => setShowChapterMenu((prev) => !prev)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 text-[12px] font-medium text-[var(--foreground)] hover:bg-[var(--accent)] whitespace-nowrap"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] px-3 text-[12px] font-medium text-[var(--foreground)] hover:bg-[var(--accent)] shadow-xs transition-transform hover:scale-105 whitespace-nowrap"
                   >
                     {addedFeedback ? (
                       <>
                         <CheckCircle2Icon className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                        <span>Ajouté à {addedFeedback}</span>
+                        <span>Classé dans {addedFeedback}</span>
                       </>
                     ) : (
                       <>
-                        <FolderPlusIcon className="size-3.5" />
-                        <span>Ajouter à un cours</span>
+                        <FolderPlusIcon className="size-3.5 text-[var(--primary)]" />
+                        <span>Classer / Cours</span>
                       </>
                     )}
                   </button>

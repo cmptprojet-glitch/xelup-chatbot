@@ -186,7 +186,7 @@ function SinglePipFlight({
         />
       ))}
 
-      {/* Flying Pip following the arc */}
+      {/* Flying Pip following the arc and landing on the destination */}
       <motion.div
         className="absolute"
         style={{ left: -24, top: -26 }}
@@ -200,9 +200,9 @@ function SinglePipFlight({
         animate={{
           x: [flight.fromX, midX, flight.toX],
           y: [flight.fromY, midY, flight.toY],
-          scale: [0.92, 1.16, 0.96],
+          scale: [0.92, 1.18, 1],
           rotate: [0, tiltDeg, 0],
-          opacity: [1, 1, 0],
+          opacity: [1, 1, 1],
         }}
         transition={{
           duration: FLIGHT_DURATION_MS / 1000,

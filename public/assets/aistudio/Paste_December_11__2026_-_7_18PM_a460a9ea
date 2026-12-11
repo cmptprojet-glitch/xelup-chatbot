@@ -1,0 +1,2502 @@
+# Shelf (Cables) — build prompt
+<!--⁠​‌​‌‌‌‌​‌‌​‌‌​‌‌‌‌​​​‌‌​​‌‌‌​‌​‌​‌‌​​‌‌​​​​​‌​‌‌⁠ uberdesigner prompt format v1 · shelf-folders · v1.0.0 · style cables -->
+
+## Goal
+You're building one UI piece: **Shelf, a dark file manager in motion.** A 1920 × 1080 stage, scaled to fit the
+window, plays a 21-second loop driven by a scripted cursor. The window has:
+- a **glass sidebar** (304 wide): the brand (a folder mark, **Shelf**, `v4.2` in mono), a search field ("Search
+  files", `⌘K`), **Pinned** places (Downloads 24, **Projects 18** open with an accent bar, Documents 96, Desktop 7,
+  Applications) with a soft **hover pill** behind them, **Spaces** (Studio, Clients, Shared, Archive, each with a
+  coloured dot and a count) and a **Storage** card (684 GB of 1 TB, a 68 % bar);
+- a **toolbar** (88 tall): back / forward, the title **Projects** over "Studio / Projects", and on the right a
+  **grid / list toggle**, the **Tint** switch and an avatar with an online dot;
+- the **content**: three sections (**Today** · 6 items, **This week** · 6 items, **Earlier** · 14 items), six items a
+  row at a 256-px pitch. Each item is a **folder icon** (168 × 136: a tinted back with a tab, two ruled papers, a front
+  panel with grain and a highlight line, a tinted glow under it) with its name and "N items" under it, except
+  **Portrait 04.jpg**, a white-framed photo tile ("JPG · 4.2 MB").
+
+**The loop** (seconds): the cursor hovers Documents and Desktop (the pill follows, 1.0 – 2.1), rests on **Launch
+Film** (it lifts 8 px, its front tilts open and the papers rise, 2.9 – 3.5), presses the photo (4.2) and **drags it**
+over Type Specimens and Interface (each opens a little) into **Brand Kit**, which opens wide; on release (6.45) the
+photo shrinks into it, a photo print rises in the folder, **"12 items" rolls to "13"**, **Today's "6 items" rolls to
+"5"** and the items after the photo slide left to close the gap. A click on **List** (8.6) shrinks the icons into
+64-px rows one after another (26 ms apart), the Size / Modified / Kind columns fade in, the row under the cursor
+lights up; a click on **Grid** (11.7) brings them back. A click on **Tint** (13.7) dissolves the window outward from
+the switch through a noise mask, shedding dust in the first tint's colours, and reveals the **second tint**; at 18.3
+the same swap goes back to the first (with the photo back in its place). The loop then repeats seamlessly.
+
+**The Cables look.** The window is a near-black, green-lit screen made of smoked glass. The ground is #060807 with soft green glows, one teal glow in the corner and a masked dot grid fading out from the centre. The sidebar, search, storage card and toolbar controls are painted dark glass with a bright 1 px top highlight, a faint inner outline and deep shadows; the search and the switch track are sunken wells. The folders are glass: a lit back with a tab, pale papers and a front panel that tilts open, glowing under it. Names are Geist, counts and dates Geist Mono. The Tint switch swaps neon green for cool teal, and the dust matches the tint it leaves.
+
+This is the **Cables theme** of Shelf: its layout, words, motion and timing are the Original's, frame for
+frame (the same `window.__render(t)` moments, the same cursor path); only the look changes: the colours and the two
+tints, the ground, the panels and controls, the folders' material, the dust colours and the type. It keeps the
+contract: `?rec` (no clock), `?t=`, `window.__render(t)` as a pure function of t, `window.__ready`, `window.__DUR` and
+a reduced-motion still. **It has no sound.** Keep the look, the words and the timing as given; the user makes it
+theirs afterwards.
+
+## Stack and setup
+- Vite + React 19 + TypeScript (strict). Plain CSS: a tokens file, a global file and CSS Modules. No CSS framework,
+  no animation library and no other dependencies. Written against Vite 8.4.1, React 19.3.1 and TypeScript 7.0.2;
+  later patch and minor versions of those are fine.
+- Create the project (create-vite is interactive unless you pass `--no-interactive`) and fetch the fonts and photos:
+  ```bash
+  npm create vite@latest shelf-folders -- --template react-ts --no-interactive
+  cd shelf-folders
+  npm install
+  rm -rf src/App.tsx src/App.css src/index.css src/assets public
+  mkdir -p public/fonts public/images src/components src/lib src/styles
+  curl -fsSL -o "public/fonts/Geist-Variable.woff2" "https://assets.uberdesigner.ai/shelf-folders-cables/Geist-Variable.woff2"
+  curl -fsSL -o "public/fonts/GeistMono-Regular.woff2" "https://assets.uberdesigner.ai/shelf-folders-cables/GeistMono-Regular.woff2"
+  curl -fsSL -o "public/fonts/OFL-Geist.txt" "https://assets.uberdesigner.ai/shelf-folders-cables/OFL-Geist.txt"
+  curl -fsSL -o "public/fonts/OFL-GeistMono.txt" "https://assets.uberdesigner.ai/shelf-folders-cables/OFL-GeistMono.txt"
+  curl -fsSL -o "public/images/portrait-04.jpg" "https://assets.uberdesigner.ai/shelf-folders/portrait-04.jpg"
+  curl -fsSL -o "public/images/avatar.jpg" "https://assets.uberdesigner.ai/shelf-folders/avatar.jpg"
+  ```
+  The fonts are open fonts (SIL Open Font License, `OFL-Geist.txt`, `OFL-GeistMono.txt`). The two
+  photos are from Unsplash (Unsplash License).
+  `npm run build` and `npm run lint` (the scaffold's linter) must pass. Make sure `"strict": true` is in the
+  `compilerOptions` of the scaffold's `tsconfig.app.json` (add it as the first key of `compilerOptions` if it isn't
+  written there); keep or rewrite the scaffold's `README.md` as you like; the files below replace the scaffold's
+  `src/main.tsx` and `index.html`; leave the scaffold's other config files as they are.
+- **Every file below is given in full: copy each one exactly.** The frames only match if the eases, the cursor path
+  and the per-frame maths stay as they are (see Motion → What to keep exactly).
+- Folder layout:
+  ```
+  index.html                        title, description, empty favicon, font preloads
+  public/fonts/                     Geist-Variable.woff2, GeistMono-Regular.woff2, OFL-Geist.txt, OFL-GeistMono.txt
+  public/images/                    portrait-04.jpg (the dragged photo), avatar.jpg
+  src/main.tsx                      renders <Scene /> in <StrictMode>, imports tokens.css then global.css
+  src/content.ts                    every word, count and date; the 18 items; which item is dragged where
+  src/styles/tokens.css             @font-face, every colour, the two tints
+  src/styles/global.css             reset, page ground, body type
+  src/components/Scene.tsx          the stage: lavender layer, mint layer, dust canvas, grain, cursor; starts the engine
+  src/components/Layer.tsx          one full window in one tint: background light, sidebar, main panel, dragged photo
+  src/components/Sidebar.tsx        brand, search, pinned (with the hover pill), spaces, storage
+  src/components/Toolbar.tsx        back / forward, title, grid / list toggle, Tint switch, avatar
+  src/components/Content.tsx        column heads, row highlight, section heads, the items
+  src/components/Item.tsx           one item: list extras, icon, name, meta
+  src/components/Folder.tsx         the folder icon
+  src/components/Roll.tsx           a one-digit rolling counter
+  src/components/Drag.tsx           the dragged photo with its badge
+  src/components/Icons.tsx          inline line icons and the cursor
+  src/components/*.module.css       their styles, in stage px
+  src/lib/timeline.ts               the beats T, the eases, listAmt, pressAmt
+  src/lib/layout.ts                 stage geometry, measured sizes G, gridPos / listPos / itemPos
+  src/lib/cursor.ts                 the cursor's route and cursorAt(t)
+  src/lib/dust.ts                   the dissolve mask and the dust
+  src/lib/render.ts                 render(t): the eased state and every moving style
+  src/lib/fonts.ts                  waits for the faces and photos
+  src/lib/engine.ts                 fit, measure, the clock, ?rec, ?t, __render, reduced motion
+  ```
+
+### `index.html` (copy this exactly)
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Shelf</title>
+    <meta
+      name="description"
+      content="Shelf: a file manager in motion, drawn as smoked green glass with neon-lit accents. Folders that lift open, a photo dragged into a folder with rolling counters, grid to list and back, and a tint swap that dissolves into dust."
+    />
+    <meta name="theme-color" content="#060707" />
+    <link rel="icon" href="data:," />
+    <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/GeistMono-Regular.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+```
+
+### `src/main.tsx` (copy this exactly)
+```tsx
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { Scene } from "./components/Scene";
+import "./styles/tokens.css";
+import "./styles/global.css";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <Scene />
+  </StrictMode>,
+);
+```
+
+## Design tokens
+Ground #060807, page #060707, ink #F2F4F2, muted #9A9F9C. Glass: linear-gradient(160deg, rgba(255,255,255,.13), rgba(255,255,255,.04) 42%, rgba(255,255,255,.02)) over linear-gradient(180deg, rgba(22,30,26,.86), rgba(12,17,15,.86)); wells rgba(0,0,0,.4) with an inset shadow. Green tint: folder back #1FAE5F to #0B4D29, front #9DFFC0 to #2FD16B, glow and accent #4DFF8E, badge ink #062412, dust #B8FFD2, #4DFF8E, #2FD16B, #12803F, #F2F4F2. Teal tint: back #1C9FB2 to #0A4452, front #A6F4FF to #2AB8D0, glow #38E1F0, accent #5EEAF5, badge ink #04222A. Radii 14 on controls, 22 on cards, 24 on folders. Geist 450 to 500, Geist Mono 12 px for counts. No grain.
+
+### `src/styles/tokens.css` (copy this exactly)
+```css
+/* Fonts (self-hosted, SIL Open Font License). */
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/GeistMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+
+:root {
+  --sans: "Geist", system-ui, sans-serif;
+  --mono: "Geist Mono", monospace;
+
+  /* Page and stage: near-black, green-lit */
+  --page: #060707;
+  --stage: #060807;
+  --ink: #f2f4f2;
+  --ink-strong: #f2f4f2;
+  --ink-82: rgba(242, 244, 242, 0.84);
+  --ink-60: rgba(242, 244, 242, 0.62);
+  --ink-50: rgba(242, 244, 242, 0.56);
+  --ink-42: #9a9f9c;
+  --ink-40: rgba(242, 244, 242, 0.5);
+  --ink-38: #8c918e;
+  --ink-36: #8c918e;
+  --hairline: rgba(255, 255, 255, 0.07);
+  --grain-opacity: 0;
+
+  /* Smoked glass (search, buttons, segmented toggle, tint, storage) */
+  --glass: linear-gradient(160deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0.02)),
+    linear-gradient(180deg, rgba(22, 30, 26, 0.86), rgba(12, 17, 15, 0.86));
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    inset 0 -14px 24px -16px rgba(0, 0, 0, 0.6), 0 10px 20px -8px rgba(0, 0, 0, 0.7);
+  --well: rgba(0, 0, 0, 0.4);
+  --well-edge: inset 0 2px 6px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  /* Background light: four soft glows in the tint, one teal, plus a masked dot grid */
+  --blob-violet: rgba(47, 209, 107, 0.2);
+  --blob-violet-0: rgba(47, 209, 107, 0);
+  --blob-white: rgba(30, 160, 140, 0.16);
+  --blob-white-0: rgba(30, 160, 140, 0);
+  --bloom: rgba(77, 255, 142, 0.12);
+  --bloom-0: rgba(77, 255, 142, 0);
+  --dots: rgba(255, 255, 255, 0.13);
+
+  /* Sidebar and main panel: dark glass */
+  --side: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02) 42%),
+    linear-gradient(180deg, rgba(20, 28, 24, 0.9), rgba(10, 14, 12, 0.94));
+  --side-edge: rgba(255, 255, 255, 0.07);
+  --side-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset -1px 0 0 rgba(0, 0, 0, 0.6), 12px 0 40px -10px rgba(0, 0, 0, 0.8);
+  --main: linear-gradient(180deg, rgba(8, 11, 10, 0.4), rgba(6, 8, 7, 0.55));
+  --tool-glint: rgba(255, 255, 255, 0.22);
+  --online: #4dff8e;
+  --online-ring: #0a0d0c;
+  --avatar-ring: #0a0d0c;
+  --vignette: radial-gradient(75% 75% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.5));
+
+  /* Folder papers and the photo file: pale glass cards */
+  --paper: linear-gradient(180deg, #eef3f0, #cfd8d3);
+  --paper-2: linear-gradient(180deg, #dfe7e3, #bcc7c1);
+  --paper-line: rgba(6, 33, 15, 0.22);
+  --paper-line-2: rgba(6, 33, 15, 0.12);
+  --paper-line-3: rgba(6, 33, 15, 0.08);
+  --print: #f2f4f2;
+  --file: linear-gradient(180deg, #2a312d, #141916);
+  --file-edge: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+
+  /* Cursor */
+  --cursor-fill: #f2f4f2;
+  --cursor-edge: #060807;
+}
+
+/* The two tints. Green (the neon of lit cables) and Teal (the cool glow of the corner light).
+   They set the folder back (--b1/--b2) and front glass (--f1/--f2), glow, accent, washes,
+   corner blob, the badge's ink and the colours of the dust. */
+[data-tint="mint"] {
+  --b1: #1fae5f;
+  --b2: #0b4d29;
+  --f1: #9dffc0;
+  --f2: #2fd16b;
+  --glow: #4dff8e;
+  --acc: #4dff8e;
+  --accA: rgba(77, 255, 142, 0.12);
+  --accB: rgba(77, 255, 142, 0.28);
+  --blob: rgba(47, 209, 107, 0.18);
+  --badge-ink: #062412;
+  --mark-ink: #062412;
+  --dust-1: #b8ffd2;
+  --dust-2: #4dff8e;
+  --dust-3: #2fd16b;
+  --dust-4: #12803f;
+  --dust-5: #f2f4f2;
+}
+[data-tint="lav"] {
+  --b1: #1c9fb2;
+  --b2: #0a4452;
+  --f1: #a6f4ff;
+  --f2: #2ab8d0;
+  --glow: #38e1f0;
+  --acc: #5eeaf5;
+  --accA: rgba(56, 225, 240, 0.12);
+  --accB: rgba(56, 225, 240, 0.28);
+  --blob: rgba(30, 170, 190, 0.2);
+  --badge-ink: #04222a;
+  --mark-ink: #04222a;
+  --dust-1: #c8fbff;
+  --dust-2: #5eeaf5;
+  --dust-3: #2ab8d0;
+  --dust-4: #0f6676;
+  --dust-5: #f2f4f2;
+}
+```
+
+### `src/styles/global.css` (copy this exactly)
+```css
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--page);
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  color: var(--ink);
+}
+```
+
+### `src/content.ts` (copy this exactly)
+```ts
+// Every word on screen. The positions and timing live in src/lib.
+
+export const BRAND = { name: "Shelf", version: "v4.2" };
+
+export const SEARCH = { placeholder: "Search files", shortcut: "⌘K" };
+
+export type NavIcon = "downloads" | "projects" | "documents" | "desktop" | "applications";
+
+/** Pinned places. The cursor hovers Documents and Desktop; Projects is the open one. */
+export const PINNED: { label: string; icon: NavIcon; count?: number; active?: boolean }[] = [
+  { label: "Downloads", icon: "downloads", count: 24 },
+  { label: "Projects", icon: "projects", count: 18, active: true },
+  { label: "Documents", icon: "documents", count: 96 },
+  { label: "Desktop", icon: "desktop", count: 7 },
+  { label: "Applications", icon: "applications" },
+];
+
+export const SPACES: { label: string; dot: string; count: number }[] = [
+  { label: "Studio", dot: "#6fe8c0", count: 42 },
+  { label: "Clients", dot: "#f0a6bd", count: 13 },
+  { label: "Shared", dot: "#9aa8ff", count: 9 },
+  { label: "Archive", dot: "#8b9693", count: 120 },
+];
+
+export const STORAGE = { label: "Storage", used: "684 GB of 1 TB" };
+
+export const TITLE = { name: "Projects", path: "Studio / Projects" };
+
+export const TINT_LABEL = "Tint";
+
+/** List-view column heads and their x in the content box. */
+export const COLUMNS: { label: string; x: number }[] = [
+  { label: "Name", x: 0 },
+  { label: "Size", x: 760 },
+  { label: "Modified", x: 980 },
+  { label: "Kind", x: 1240 },
+];
+
+/** Section heads. Today's count rolls from 6 to 5 when the photo leaves it. */
+export const SECTIONS: { title: string; count: number; rollTo?: number }[] = [
+  { title: "Today", count: 6, rollTo: 5 },
+  { title: "This week", count: 6 },
+  { title: "Earlier", count: 14 },
+];
+
+export type Item = { n: string; sec: number; mod: string; c?: number; file?: boolean };
+
+/** Six per section. Item 4 is the photo that gets dragged into item 0 (Brand Kit). */
+export const ITEMS: Item[] = [
+  { n: "Brand Kit", c: 12, sec: 0, mod: "Today, 09:41" },
+  { n: "Launch Film", c: 31, sec: 0, mod: "Today, 09:12" },
+  { n: "Interface", c: 58, sec: 0, mod: "Today, 08:50" },
+  { n: "Type Specimens", c: 9, sec: 0, mod: "Today, 08:02" },
+  { n: "Portrait 04.jpg", file: true, sec: 0, mod: "Today, 07:58" },
+  { n: "Client Notes", c: 6, sec: 0, mod: "Today, 07:30" },
+  { n: "Sound", c: 17, sec: 1, mod: "Thu, 18:20" },
+  { n: "Renders", c: 204, sec: 1, mod: "Thu, 11:05" },
+  { n: "Invoices", c: 48, sec: 1, mod: "Wed, 16:44" },
+  { n: "Studio Ops", c: 22, sec: 1, mod: "Wed, 10:10" },
+  { n: "Q1 Plans", c: 5, sec: 1, mod: "Tue, 15:32" },
+  { n: "References", c: 73, sec: 1, mod: "Mon, 12:00" },
+  { n: "Archive 2026", c: 310, sec: 2, mod: "Nov 28" },
+  { n: "Fonts", c: 64, sec: 2, mod: "Nov 21" },
+  { n: "Pitch Decks", c: 11, sec: 2, mod: "Nov 14" },
+  { n: "Photo Shoot", c: 126, sec: 2, mod: "Nov 09" },
+  { n: "Contracts", c: 19, sec: 2, mod: "Nov 02" },
+  { n: "Icons", c: 88, sec: 2, mod: "Oct 27" },
+];
+
+/** The dragged photo and the folder it lands in. */
+export const FILE = 4;
+export const TARGET = 0;
+export const FILE_META = "JPG · 4.2 MB";
+export const KIND = { file: "JPEG image", folder: "Folder" };
+
+export const PHOTO = "/images/portrait-04.jpg";
+export const AVATAR = "/images/avatar.jpg";
+```
+
+## Assets
+The fonts and two photos (see Stack and setup). The grain and the folder front's texture are inline SVG noise; the
+icons and the cursor are inline SVG.
+
+## Layout
+Everything is laid out in stage px on the 1920 × 1080 stage. The engine places the stage at `left = (innerWidth −
+1920) / 2`, `top = (innerHeight − 1080) / 2` and scales it about its centre by `min(innerWidth / 1920, innerHeight /
+1080)`, so at 1920 × 1080 it sits at whole pixels. Two copies of the window are stacked: the lavender layer, then the
+mint layer over it; then the dust canvas (z 30), the grain (z 35) and the cursor (z 40). The content box starts at
+(344, 116) on the stage. Grid: section s starts at y `s · 300 + 48`; column c's icon at x `c · 256 + 44`; names and
+meta are centred under the icon at y +156 and +180. List: row r at y `52 + r · 64`; icon at (16, y + 12) at scale
+0.3, the name at x 84, the count in the Size column at x 760, Modified at 980, Kind at 1240; 13 rows are shown.
+
+#### `src/components/Scene.tsx` (copy this exactly)
+```tsx
+import { useEffect, useRef } from "react";
+import { startEngine } from "../lib/engine";
+import { S, SH } from "../lib/layout";
+import { CursorGlyph } from "./Icons";
+import { Layer } from "./Layer";
+import s from "./Scene.module.css";
+
+/** The 1920 × 1080 stage, scaled to fit: the lavender window under the mint one, the dust, the grain and the cursor. */
+export function Scene() {
+  const stage = useRef<HTMLDivElement>(null);
+  useEffect(() => (stage.current ? startEngine(stage.current) : undefined), []);
+  return (
+    <div className={s.view}>
+      <div className={s.stage} ref={stage}>
+        <Layer tint="lav" part="layer-b" />
+        <Layer tint="mint" part="layer-a" />
+        <canvas className={s.dust} width={S} height={SH} data-part="dust" />
+        <div className={s.grain} />
+        <CursorGlyph className={s.cursor} />
+      </div>
+    </div>
+  );
+}
+```
+
+#### `src/components/Scene.module.css` (copy this exactly)
+```css
+/* The 1920 × 1080 stage, centred in the window and scaled to fit round its centre (engine.ts sets both). */
+.view {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+.stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--stage);
+}
+.dust {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+.grain {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 40;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5));
+  transform-origin: 4px 3px;
+  will-change: transform;
+}
+```
+
+#### `src/components/Layer.tsx` (copy this exactly)
+```tsx
+import { Content } from "./Content";
+import { Drag } from "./Drag";
+import { Sidebar } from "./Sidebar";
+import { Toolbar } from "./Toolbar";
+import s from "./Layer.module.css";
+
+/** One full copy of the window in one tint. The scene stacks two and dissolves the top one to swap tints. */
+export function Layer({ tint, part }: { tint: "mint" | "lav"; part: "layer-a" | "layer-b" }) {
+  return (
+    <div className={s.layer} data-tint={tint} data-part={part}>
+      <div className={s.blobs}>
+        <i />
+        <i />
+        <i />
+      </div>
+      <Sidebar />
+      <section className={s.main}>
+        <div className={s.bloom} />
+        <Toolbar />
+        <Content />
+      </section>
+      <Drag />
+    </div>
+  );
+}
+```
+
+#### `src/components/Layer.module.css` (copy this exactly)
+```css
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--stage);
+}
+
+/* soft background light */
+.blobs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.blobs i {
+  position: absolute;
+  border-radius: 50%;
+}
+.blobs i:nth-child(1) {
+  width: 1400px;
+  height: 900px;
+  left: -500px;
+  top: -520px;
+  background: radial-gradient(closest-side, var(--blob-violet), var(--blob-violet-0));
+}
+.blobs i:nth-child(2) {
+  width: 900px;
+  height: 700px;
+  left: -360px;
+  bottom: -420px;
+  background: radial-gradient(closest-side, var(--blob), transparent);
+}
+.blobs i:nth-child(3) {
+  width: 900px;
+  height: 520px;
+  right: -120px;
+  top: -300px;
+  background: radial-gradient(closest-side, var(--blob-white), var(--blob-white-0));
+}
+
+/* masked dot grid over the glow field */
+.blobs::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--dots) 1.2px, transparent 1.6px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(70% 80% at 62% 50%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(70% 80% at 62% 50%, #000 30%, transparent 100%);
+}
+.layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--vignette);
+}
+
+.main {
+  position: absolute;
+  left: 304px;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--main);
+}
+.bloom {
+  position: absolute;
+  right: 120px;
+  top: -120px;
+  width: 340px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--bloom), var(--bloom-0));
+  pointer-events: none;
+}
+```
+
+#### `src/components/Sidebar.tsx` (copy this exactly)
+```tsx
+import { BRAND, PINNED, SEARCH, SPACES, STORAGE } from "../content";
+import { MarkGlyph, NavGlyph, SearchGlyph } from "./Icons";
+import s from "./Sidebar.module.css";
+
+/** Brand, search, the pinned places (with the hover pill), spaces and storage. */
+export function Sidebar() {
+  return (
+    <aside className={s.side}>
+      <div className={s.brand}>
+        <span className={s.mark}>
+          <MarkGlyph />
+        </span>
+        <b>{BRAND.name}</b>
+        <em>{BRAND.version}</em>
+      </div>
+      <div className={s.search}>
+        <SearchGlyph />
+        {SEARCH.placeholder}
+        <kbd>{SEARCH.shortcut}</kbd>
+      </div>
+      <div className={s.label}>Pinned</div>
+      <div className={s.nav} data-part="pinned">
+        <div className={s.hov} data-part="hov" />
+        {PINNED.map((p) => (
+          <div key={p.label} className={p.active ? `${s.item} ${s.active}` : s.item} data-part="item">
+            <NavGlyph icon={p.icon} />
+            {p.label}
+            {p.count !== undefined && <span className={s.n}>{p.count}</span>}
+          </div>
+        ))}
+      </div>
+      <div className={s.label}>Spaces</div>
+      <div className={s.nav}>
+        {SPACES.map((p) => (
+          <div key={p.label} className={s.item}>
+            <span className={s.dot} style={{ background: p.dot }} />
+            {p.label}
+            <span className={s.n}>{p.count}</span>
+          </div>
+        ))}
+      </div>
+      <div className={s.storage}>
+        <div className={s.row}>
+          <b>{STORAGE.label}</b>
+          <span>{STORAGE.used}</span>
+        </div>
+        <div className={s.bar}>
+          <i />
+        </div>
+      </div>
+    </aside>
+  );
+}
+```
+
+#### `src/components/Sidebar.module.css` (copy this exactly)
+```css
+.side {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 304px;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  background: var(--side);
+  border-right: 1px solid var(--side-edge);
+  box-shadow: var(--side-shadow);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 12px;
+  margin-bottom: 20px;
+}
+.mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 14px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, var(--f1), var(--f2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 20px -2px var(--glow);
+}
+.brand b {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.brand em {
+  margin-left: auto;
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-40);
+}
+
+.search {
+  height: 40px;
+  border-radius: 14px;
+  background: var(--well);
+  box-shadow: var(--well-edge);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  color: var(--ink-42);
+  font-size: 14px;
+  margin-bottom: 28px;
+}
+.search kbd {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-38);
+  padding: 0 12px 8px;
+  letter-spacing: 0;
+}
+.nav {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 24px;
+}
+.item {
+  position: relative;
+  z-index: 1;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 450;
+  color: var(--ink-82);
+}
+.item svg {
+  flex: none;
+  opacity: 0.7;
+}
+.item.active {
+  color: var(--ink-strong);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04)), linear-gradient(90deg, transparent 40%, var(--accA));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 8px 14px -6px rgba(0, 0, 0, 0.6);
+}
+.item.active::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--acc);
+  box-shadow: 0 0 10px var(--glow), 0 0 2px var(--glow);
+}
+.item.active svg {
+  color: var(--acc);
+  opacity: 1;
+}
+.item.active .n {
+  margin-right: 14px;
+}
+.item .n {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-36);
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin: 0 6px;
+}
+/* The hover pill: slides to the hovered pinned item, never over the open one. */
+.hov {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--accA);
+  opacity: 0;
+  z-index: 0;
+}
+
+.storage {
+  margin-top: auto;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.row span {
+  color: var(--ink-42);
+}
+.bar {
+  height: 6px;
+  border-radius: 4px;
+  background: var(--well);
+  box-shadow: var(--well-edge);
+  margin-top: 12px;
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  width: 68%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--f2), var(--f1));
+  box-shadow: 0 0 12px -1px var(--glow);
+}
+```
+
+#### `src/components/Toolbar.tsx` (copy this exactly)
+```tsx
+import { TINT_LABEL, TITLE } from "../content";
+import { ChevronGlyph, GridGlyph, ListGlyph } from "./Icons";
+import s from "./Toolbar.module.css";
+
+/** Back / forward, the folder's title and path, the grid / list toggle, the Tint switch and the avatar. */
+export function Toolbar() {
+  return (
+    <div className={s.tool}>
+      <div className={s.navbtn}>
+        <i>
+          <ChevronGlyph dir="back" />
+        </i>
+        <i>
+          <ChevronGlyph dir="forward" />
+        </i>
+      </div>
+      <div className={s.title}>
+        <b>{TITLE.name}</b>
+        <span>{TITLE.path}</span>
+      </div>
+      <div className={s.tright}>
+        <div className={s.seg}>
+          <span className={s.ind} data-part="ind" />
+          <i data-part="seg-grid">
+            <GridGlyph />
+          </i>
+          <i data-part="seg-list">
+            <ListGlyph />
+          </i>
+        </div>
+        <div className={s.tint}>
+          {TINT_LABEL}
+          <div className={s.switch} data-part="switch">
+            <span className={s.fill} data-part="fill" />
+            <span className={s.th} data-part="thumb" />
+          </div>
+        </div>
+        <div className={s.avatar} />
+      </div>
+    </div>
+  );
+}
+```
+
+#### `src/components/Toolbar.module.css` (copy this exactly)
+```css
+.tool {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 88px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 40px;
+  border-bottom: 1px solid var(--hairline);
+}
+.tool::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--tool-glint) 70%, transparent);
+}
+
+.navbtn {
+  display: flex;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+}
+.navbtn i {
+  width: 40px;
+  display: grid;
+  place-items: center;
+}
+.navbtn i + i {
+  opacity: 0.35;
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.title b {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 28px;
+}
+.title span {
+  font-size: 13px;
+  color: var(--ink-42);
+}
+
+.tright {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Grid / list toggle */
+.seg {
+  position: relative;
+  display: flex;
+  height: 40px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--well);
+  box-shadow: var(--well-edge);
+}
+.ind {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 40px;
+  height: 32px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 -8px 12px -6px rgba(0, 0, 0, 0.6), 0 8px 14px -4px rgba(0, 0, 0, 0.6);
+}
+.seg i {
+  position: relative;
+  width: 40px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-50);
+}
+
+/* Tint switch */
+.tint {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 4px 0 14px;
+  border-radius: 14px;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+  font-size: 13px;
+  color: var(--ink-60);
+}
+.switch {
+  position: relative;
+  width: 60px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--well);
+  box-shadow: var(--well-edge);
+  overflow: hidden;
+}
+.fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: linear-gradient(90deg, transparent, var(--accA));
+}
+.th {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: linear-gradient(160deg, var(--f1), var(--f2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 14px 1px var(--glow);
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: url("/images/avatar.jpg") center / cover;
+  box-shadow: 0 0 0 2px var(--avatar-ring), 0 0 0 3px rgba(255, 255, 255, 0.14);
+  margin-left: 4px;
+  position: relative;
+}
+.avatar::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--online);
+  box-shadow: 0 0 0 2px var(--online-ring);
+}
+```
+
+#### `src/components/Content.tsx` (copy this exactly)
+```tsx
+import { COLUMNS, ITEMS, SECTIONS, TARGET } from "../content";
+import { Item } from "./Item";
+import { Roll } from "./Roll";
+import s from "./Content.module.css";
+
+/** The folder's contents: list column heads, the row highlight, three section heads and the 18 items. */
+export function Content() {
+  return (
+    <div className={s.content}>
+      <div className={s.cols} data-part="cols">
+        {COLUMNS.map((c) => (
+          <span key={c.label} style={{ left: c.x }}>
+            {c.label}
+          </span>
+        ))}
+      </div>
+      <div className={s.rowhl} data-part="rowhl" />
+      {SECTIONS.map((sec) => (
+        <div key={sec.title} className={s.sec} data-part="sec">
+          <b>{sec.title}</b>
+          {sec.rollTo !== undefined ? (
+            <span data-part="sec-count">
+              <Roll from={sec.count} to={sec.rollTo} />
+              {"\u00a0items"}
+            </span>
+          ) : (
+            <span>{sec.count} items</span>
+          )}
+          <hr />
+        </div>
+      ))}
+      {ITEMS.map((it, i) => (
+        <Item key={it.n} item={it} target={i === TARGET} />
+      ))}
+    </div>
+  );
+}
+```
+
+#### `src/components/Content.module.css` (copy this exactly)
+```css
+.content {
+  position: absolute;
+  left: 40px;
+  top: 116px;
+  right: 40px;
+  bottom: 0;
+}
+
+/* section heads: title, rolling count, rule */
+.sec {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sec b {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.sec > span {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-38);
+  display: block;
+  white-space: nowrap;
+}
+.sec hr {
+  flex: 1;
+  border: 0;
+  height: 1px;
+  background: var(--hairline);
+}
+
+/* list view: column heads and the row under the cursor */
+.cols {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 36px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-38);
+  letter-spacing: 0;
+  border-bottom: 1px solid var(--hairline);
+  opacity: 0;
+}
+.cols span {
+  position: absolute;
+  top: 8px;
+}
+.rowhl {
+  position: absolute;
+  left: -12px;
+  right: -12px;
+  height: 60px;
+  border-radius: 14px;
+  background: var(--accA);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  opacity: 0;
+}
+```
+
+#### `src/components/Item.tsx` (copy this exactly)
+```tsx
+import { FILE_META, KIND, PHOTO, type Item as ItemData } from "../content";
+import { Folder } from "./Folder";
+import { Roll } from "./Roll";
+import s from "./Item.module.css";
+
+/**
+ * One entry, laid out by the engine for grid or list: the list-row extras (Modified, Kind, rule), the icon,
+ * the name and the meta (item count, or the photo's size). The count's last digit can roll up by one.
+ */
+export function Item({ item, target }: { item: ItemData; target: boolean }) {
+  const d = String(item.c ?? "");
+  const last = d.slice(-1);
+  const head = d.slice(0, -1);
+  return (
+    <div className={s.it} data-part="it">
+      <div className={s.ex} data-part="ex">
+        <span style={{ left: 980 }}>{item.mod}</span>
+        <span style={{ left: 1240 }}>{item.file ? KIND.file : KIND.folder}</span>
+        <i />
+      </div>
+      <div className={s.ic} data-part="ic">
+        {item.file ? (
+          <div className={s.file}>
+            <img src={PHOTO} alt="" />
+          </div>
+        ) : (
+          <Folder target={target} />
+        )}
+      </div>
+      <div className={s.nm} data-part="nm">
+        {item.n}
+      </div>
+      {item.file ? (
+        <div className={`${s.mt} ${s.f}`} data-part="mt">
+          {FILE_META}
+        </div>
+      ) : (
+        <div className={s.mt} data-part="mt">
+          <span>
+            {head}
+            <Roll from={last} to={(+last + 1) % 10} />
+          </span>
+          <span>items</span>
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+#### `src/components/Item.module.css` (copy this exactly)
+```css
+.it {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.ic {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 168px;
+  height: 136px;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.nm {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  will-change: transform;
+}
+.mt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--acc);
+  white-space: nowrap;
+  display: flex;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  will-change: transform;
+}
+.mt.f {
+  color: var(--ink-42);
+}
+/* list-row extras: Modified, Kind, and the row's rule */
+.ex {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1536px;
+  height: 64px;
+  opacity: 0;
+  pointer-events: none;
+}
+.ex span {
+  position: absolute;
+  top: 22px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-50);
+  white-space: nowrap;
+}
+.ex i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* the photo file's tile */
+.file {
+  position: absolute;
+  left: 16px;
+  top: 0;
+  width: 136px;
+  height: 136px;
+  border-radius: 22px;
+  padding: 6px;
+  background: var(--file);
+  box-shadow: var(--file-edge), 0 24px 40px -14px rgba(0, 0, 0, 0.9), 0 8px 16px -6px rgba(0, 0, 0, 0.55);
+}
+.file img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 17px;
+}
+```
+
+#### `src/components/Folder.tsx` (copy this exactly)
+```tsx
+import { PHOTO } from "../content";
+import s from "./Folder.module.css";
+
+/**
+ * A folder icon (168 × 136): glow, floor shadow, back with its tab, two papers, a front panel that tilts open.
+ * The target folder's front paper is a photo print, shown once the dragged photo lands.
+ */
+export function Folder({ target }: { target: boolean }) {
+  return (
+    <div className={s.fold} data-part="fold">
+      <div className={s.gl} data-part="gl" />
+      <div className={s.sh} />
+      <div className={s.bk} />
+      <div className={`${s.pp} ${s.p2}`} data-part="pp" />
+      <div className={target ? `${s.pp} ${s.ph}` : s.pp} data-part="pp">
+        {target && <img src={PHOTO} alt="" />}
+      </div>
+      <div className={s.fr} data-part="fr" />
+    </div>
+  );
+}
+```
+
+#### `src/components/Folder.module.css` (copy this exactly)
+```css
+.fold {
+  position: absolute;
+  inset: 0;
+  perspective: 560px;
+}
+/* tinted glow under the folder (brightens as it opens) and a contact shadow */
+.gl {
+  position: absolute;
+  left: -30px;
+  right: -30px;
+  bottom: -40px;
+  height: 110px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+  opacity: 0.2;
+}
+.sh {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: -14px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.7), transparent);
+}
+/* back panel and its tab */
+.bk {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 120px;
+  border-radius: 24px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03) 42%),
+    linear-gradient(180deg, var(--b1), var(--b2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 -24px 36px -20px rgba(0, 0, 0, 0.6), 0 24px 36px -16px rgba(0, 0, 0, 0.9);
+}
+.bk::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -14px;
+  width: 72px;
+  height: 30px;
+  border-radius: 14px 18px 0 0;
+  background: linear-gradient(180deg, var(--b1), var(--b1));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+/* papers with ruled lines */
+.pp {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 22px;
+  height: 100px;
+  border-radius: 8px;
+  background: var(--paper);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 -1px 6px rgba(0, 0, 0, 0.35);
+}
+.pp::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 34px;
+  top: 14px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--paper-line);
+  box-shadow: 0 10px 0 var(--paper-line-2), 0 20px 0 var(--paper-line-2), 0 30px 0 var(--paper-line-3);
+}
+.pp.p2 {
+  left: 26px;
+  right: 12px;
+  background: var(--paper-2);
+}
+/* the photo print */
+.pp.ph {
+  left: 22px;
+  right: 22px;
+  padding: 5px;
+  background: var(--print);
+}
+.pp.ph::before {
+  display: none;
+}
+.pp.ph img {
+  display: block;
+  width: 100%;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+/* front panel: tilts open from its bottom edge, grain and a highlight line */
+.fr {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100px;
+  border-radius: 20px 20px 24px 24px;
+  transform-origin: 50% 100%;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(165deg, var(--f1) -60%, var(--f2) 30%, var(--b1) 75%, var(--b2) 130%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    inset 0 0 28px rgba(255, 255, 255, 0.12), inset 0 -26px 34px -16px rgba(0, 20, 10, 0.75), 0 0 24px -6px var(--glow);
+}
+.fr::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+.fr::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.4);
+}
+```
+
+#### `src/components/Roll.tsx` (copy this exactly)
+```tsx
+import s from "./Roll.module.css";
+
+/** A one-digit counter: shows `from`, rolls up to `to` when the engine moves its two lines by one line. */
+export function Roll({ from, to }: { from: string | number; to: string | number }) {
+  return (
+    <span className={s.roll} data-part="roll">
+      <i>{from}</i>
+      <i>{to}</i>
+    </span>
+  );
+}
+```
+
+#### `src/components/Roll.module.css` (copy this exactly)
+```css
+.roll {
+  display: inline-block;
+  height: 18px;
+  overflow: hidden;
+  vertical-align: top;
+}
+.roll i {
+  display: block;
+  font-style: normal;
+}
+```
+
+#### `src/components/Drag.tsx` (copy this exactly)
+```tsx
+import { PHOTO } from "../content";
+import s from "./Drag.module.css";
+
+/** The photo being dragged: a lifted copy of its tile with a count badge, moved by the engine. */
+export function Drag() {
+  return (
+    <div className={s.drag} data-part="drag">
+      <div className={s.file}>
+        <img src={PHOTO} alt="" />
+      </div>
+      <div className={s.badge} data-part="badge">
+        1
+      </div>
+    </div>
+  );
+}
+```
+
+#### `src/components/Drag.module.css` (copy this exactly)
+```css
+.drag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 20;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+  width: 136px;
+  height: 136px;
+}
+.file {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 136px;
+  height: 136px;
+  border-radius: 22px;
+  padding: 6px;
+  background: var(--file);
+  box-shadow: var(--file-edge), 0 40px 70px -14px rgba(0, 0, 0, 0.9), 0 10px 20px -6px rgba(0, 0, 0, 0.55), 0 0 30px -6px var(--glow);
+}
+.file img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 17px;
+}
+.badge {
+  position: absolute;
+  right: -12px;
+  top: -12px;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, var(--f1), var(--f2));
+  color: var(--badge-ink);
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-weight: 500;
+  box-shadow: 0 0 18px -2px var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+```
+
+#### `src/components/Icons.tsx` (copy this exactly)
+```tsx
+// Inline line icons (stroke = currentColor), drawn for this piece.
+import type { NavIcon } from "../content";
+
+const line = { stroke: "currentColor", strokeWidth: 1.6 } as const;
+
+export function NavGlyph({ icon }: { icon: NavIcon }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      {icon === "downloads" && <path d="M10 3v9m0 0l-3.5-3.5M10 12l3.5-3.5M4 15.5h12" {...line} strokeLinecap="round" strokeLinejoin="round" />}
+      {icon === "projects" && (
+        <path d="M3 6.5A2.5 2.5 0 015.5 4h2.8l1.6 1.6h4.6A2.5 2.5 0 0117 8.1v5.4a2.5 2.5 0 01-2.5 2.5h-9A2.5 2.5 0 013 13.5z" {...line} />
+      )}
+      {icon === "documents" && (
+        <>
+          <path d="M6 3h5.5L15 6.5V16a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1z" {...line} strokeLinejoin="round" />
+          <path d="M11 3v4h4" {...line} strokeLinejoin="round" />
+        </>
+      )}
+      {icon === "desktop" && (
+        <>
+          <rect x="3" y="4" width="14" height="10" rx="2" {...line} />
+          <path d="M7 17h6" {...line} strokeLinecap="round" />
+        </>
+      )}
+      {icon === "applications" && (
+        <>
+          <rect x="3" y="3" width="6" height="6" rx="2" {...line} />
+          <rect x="11" y="3" width="6" height="6" rx="2" {...line} />
+          <rect x="3" y="11" width="6" height="6" rx="2" {...line} />
+          <rect x="11" y="11" width="6" height="6" rx="2" {...line} />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** The brand mark: a folder in two blocks. */
+export function MarkGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <rect x="1.5" y="4.5" width="13" height="9" rx="2.5" fill="var(--mark-ink)" fillOpacity=".85" />
+      <rect x="1.5" y="2.5" width="6.5" height="4" rx="2" fill="var(--mark-ink)" fillOpacity=".85" />
+    </svg>
+  );
+}
+
+export function SearchGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <circle cx="7" cy="7" r="5" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M11 11l3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ChevronGlyph({ dir }: { dir: "back" | "forward" }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <path d={dir === "back" ? "M10 3L5 8l5 5" : "M6 3l5 5-5 5"} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function GridGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <rect x="2" y="2" width="5" height="5" rx="1.5" fill="currentColor" />
+      <rect x="9" y="2" width="5" height="5" rx="1.5" fill="currentColor" />
+      <rect x="2" y="9" width="5" height="5" rx="1.5" fill="currentColor" />
+      <rect x="9" y="9" width="5" height="5" rx="1.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function ListGlyph() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <path d="M5 4h8M5 8h8M5 12h8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="2.5" cy="4" r="1" fill="currentColor" />
+      <circle cx="2.5" cy="8" r="1" fill="currentColor" />
+      <circle cx="2.5" cy="12" r="1" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** The pointer that walks the loop. */
+export function CursorGlyph({ className }: { className: string }) {
+  return (
+    <svg className={className} data-part="cursor" width="32" height="32" viewBox="0 0 32 32">
+      <path d="M5 3v21.5l5.7-5.4 3.9 8.6 3.7-1.6-3.9-8.4h7.6z" fill="var(--cursor-fill)" stroke="var(--cursor-edge)" strokeWidth="1.6" strokeLinejoin="round" />
+    </svg>
+  );
+}
+```
+
+## Motion
+There is no animation library. `render(t)` in `lib/render.ts` sets every moving style for moment t; the engine calls
+it each animation frame (live) or on demand (`window.__render`).
+- **Beats** (`T`): press 4.2, release 6.45, list 8.6, grid 11.7, tint1 13.7, tint2 18.3, loop 21; each dissolve
+  starts 0.1 s after its click.
+- **Cursor**: `cursorAt(t)` eases in-out (cubic) between [time, x, y] stops on measured parts, bowed sideways by up to
+  35 px; on a hold it stays on its stop. It shrinks 12 % on each click and while dragging (`pressAmt`).
+- **Eased state** (per layer, frame-rate independent `1 − e^(−dt·k)`): the hover pill (opacity k 14, position k 16),
+  the list-row highlight (k 14 / 18) and each folder's lift (`open`, toward 0.55 on hover, 0.42 under the dragged
+  photo, 1 for Brand Kit; k 11 opening, 6.5 closing). A folder's lift moves it up 8 px, scales it 5 %, tilts its
+  front −36°, raises the back paper and brightens its glow.
+- **Drag**: the photo lifts off its tile (quintic out over 0.3 s), trails the cursor 0.05 s behind with a lean from its
+  speed, then on release eases into Brand Kit at half size and fades (0.14 – 0.34 s after release); Brand Kit bumps
+  (+7 %), its print rises, its count and Today's count roll; items after the photo move one column left (grid,
+  40 ms apart) and one row up (list, 25 ms apart).
+- **Grid ↔ list**: `listAmt(t, k)` (cubic in-out over 0.7 s, item k delayed 26 ms) mixes each item between gridPos and
+  listPos; section heads fade and rise 12 px, the column heads fade in and settle 8 px; the toggle's indicator slides
+  40 px.
+- **Tint swap**: the top layer gets a 480 × 270 alpha mask: per cell a threshold `distance from the switch · 1.2 +
+  value noise · 0.42`, with a 0.06 soft edge, swept by the seconds since the swap began; after 1.9 s the layers trade
+  places. 300 grains per folder plus a few on the open pill, the switch, the mark and the storage bar let go when the
+  front passes them and drift up-left, away from the switch, wobbling, shrinking and fading over 1.1 – 1.9 s. The
+  switch's thumb slides 28 px with a squash.
+
+#### `src/lib/timeline.ts` (copy this exactly)
+```ts
+// The 21-second loop: its beats, the eases and the press pulses of the cursor.
+
+/** Seconds. press/release: the photo drag; list/grid: the view toggles; tint1/tint2: the two tint swaps. */
+export const T = {
+  press: 4.2,
+  release: 6.45,
+  list: 8.6,
+  grid: 11.7,
+  tint1: 13.7,
+  tint2: 18.3,
+  LOOP: 21,
+  /** Each dissolve starts 0.1 s after its click (set below). */
+  dis1: 0,
+  dis2: 0,
+};
+T.dis1 = T.tint1 + 0.1;
+T.dis2 = T.tint2 + 0.1;
+
+export const cl = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** Cubic in-out. */
+export const eio = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/** Quartic out. */
+export const eout = (t: number) => 1 - Math.pow(1 - t, 4);
+/** Quintic out. */
+export const eoq = (t: number) => 1 - Math.pow(1 - t, 5);
+/** 0 → 1 as t goes from a to b, clamped. */
+export const prog = (t: number, a: number, b: number) => cl((t - a) / (b - a));
+
+/** How far item k is into list view (0 grid, 1 list): each item follows 0.026 s after the one before. */
+export function listAmt(t: number, k: number) {
+  const d = k * 0.026;
+  return eio(prog(t, T.list + d, T.list + d + 0.7)) * (1 - eio(prog(t, T.grid + d, T.grid + d + 0.7)));
+}
+
+/** The cursor's press (it shrinks 12 %): short pulses on each click, held while dragging. */
+export function pressAmt(t: number) {
+  const p = (c: number) => Math.exp(-Math.pow((t - c) / 0.09, 2));
+  return Math.max(
+    p(T.list),
+    p(T.grid),
+    p(T.tint1),
+    p(T.tint2),
+    t > T.press && t < T.release ? 1 : 0,
+    p(T.press),
+    p(T.release),
+  );
+}
+```
+
+#### `src/lib/layout.ts` (copy this exactly)
+```ts
+// Geometry on the 1920 × 1080 stage: the measured parts, and where each item sits in grid and list view.
+import { FILE, ITEMS } from "../content";
+import { T, eio, lerp, listAmt, prog } from "./timeline";
+
+export const S = 1920;
+export const SH = 1080;
+/** The content box's origin on the stage (sidebar 304 + padding 40, toolbar 88 + 28). */
+export const CX = 304 + 40;
+export const CY = 116;
+/** Grid: column pitch, section height. Icons are 168 × 136. */
+export const PITCH = 256;
+export const SECH = 300;
+export const ICON_W = 168;
+export const ICON_H = 136;
+/** List: rows of 64 from y 52, 13 rows visible. */
+export const ROW = 64;
+export const LIST_TOP = 52;
+export const LIST_ROWS = 13;
+
+export type Rect = { x: number; y: number; w: number; h: number };
+
+/** Measured once the fonts are in: name and meta widths (to centre them), the pinned items, the switch, the view toggle. */
+export const G = {
+  nmW: [] as number[],
+  mtW: [] as number[],
+  items: [] as Rect[],
+  navTop: 0,
+  sw: { x: 0, y: 0, w: 0, h: 0, cx: 0, cy: 0 },
+  segG: { x: 0, y: 0, w: 0, h: 0 } as Rect,
+  segL: { x: 0, y: 0, w: 0, h: 0 } as Rect,
+};
+
+/** An element's box in stage pixels, whatever the stage's scale. */
+export function rectOf(el: Element, stage: HTMLElement): Rect {
+  const r = el.getBoundingClientRect();
+  const s = stage.getBoundingClientRect();
+  const k = s.width / S;
+  return { x: (r.left - s.left) / k, y: (r.top - s.top) / k, w: r.width / k, h: r.height / k };
+}
+
+export type Pos = { icx: number; icy: number; s: number; nx: number; ny: number; mx: number; my: number };
+
+/** Grid: icon at the column, name and meta centred under it. */
+export function gridPos(sec: number, col: number, i: number): Pos {
+  const top = sec * SECH + 48;
+  return {
+    icx: col * PITCH + 44,
+    icy: top,
+    s: 1,
+    nx: col * PITCH + 128 - G.nmW[i] / 2,
+    ny: top + 156,
+    mx: col * PITCH + 128 - G.mtW[i] / 2,
+    my: top + 180,
+  };
+}
+
+/** List: a 0.3-scale icon, the name beside it, the count in the Size column. */
+export function listPos(row: number): Pos {
+  const y = LIST_TOP + row * ROW;
+  return { icx: 16, icy: y + 12, s: 0.3, nx: 84, ny: y + 22, mx: 760, my: y + 23 };
+}
+
+/**
+ * Where item i is at time t. `moved`: the photo has been (or is being) dragged out in this layer,
+ * so once it drops the items after it close the gap, one after another.
+ */
+export function itemPos(i: number, moved: boolean, t: number): Pos & { a: number } {
+  const it = ITEMS[i];
+  let col = i % 6;
+  let row = i;
+  if (it.sec === 0 && i > FILE && moved) {
+    const u = eio(prog(t, T.release + 0.3 + (i - FILE) * 0.04, T.release + 0.9 + (i - FILE) * 0.04));
+    col = lerp(i % 6, (i % 6) - 1, u);
+  }
+  if (i > FILE && moved) {
+    const u = eio(prog(t, T.release + 0.3 + (i - FILE) * 0.025, T.release + 0.9 + (i - FILE) * 0.025));
+    row = lerp(i, i - 1, u);
+  }
+  const g = gridPos(it.sec, col, i);
+  const l = listPos(row);
+  const a = listAmt(t, i);
+  return {
+    icx: lerp(g.icx, l.icx, a),
+    icy: lerp(g.icy, l.icy, a),
+    s: lerp(g.s, l.s, a),
+    nx: lerp(g.nx, l.nx, a),
+    ny: lerp(g.ny, l.ny, a),
+    mx: lerp(g.mx, l.mx, a),
+    my: lerp(g.my, l.my, a),
+    a,
+  };
+}
+```
+
+#### `src/lib/cursor.ts` (copy this exactly)
+```ts
+// The cursor's route through the loop: [time, x, y] stops on the stage, eased between with a slight bow.
+import { ITEMS } from "../content";
+import { CX, CY, G, ICON_H, ICON_W, LIST_TOP, ROW, gridPos } from "./layout";
+import { eio, lerp, prog } from "./timeline";
+
+type Stop = [number, number, number];
+let PATH: Stop[] = [];
+
+/** A pinned item's hover point. */
+const navPt = (i: number): [number, number] => {
+  const r = G.items[i];
+  return [r.x + 140, r.y + r.h / 2];
+};
+
+/** Built after measuring: every stop is on a real part (pinned items, icons, the view toggle, the tint switch). */
+export function buildPath() {
+  const sw: [number, number] = [G.sw.cx + 8, G.sw.cy + 2];
+  const gL: [number, number] = [G.segL.x + G.segL.w / 2 + 2, G.segL.y + G.segL.h / 2 + 2];
+  const gG: [number, number] = [G.segG.x + G.segG.w / 2 + 2, G.segG.y + G.segG.h / 2 + 2];
+  // A point on item i's icon in the grid (fx, fy: fractions of the icon box), at its own or a given column.
+  const g = (i: number, fx: number, fy: number): [number, number] => {
+    const p = gridPos(ITEMS[i].sec, i % 6, i);
+    return [CX + p.icx + ICON_W * fx, CY + p.icy + ICON_H * fy];
+  };
+  const gm = (i: number, col: number, fx: number, fy: number): [number, number] => {
+    const p = gridPos(ITEMS[i].sec, col, i);
+    return [CX + p.icx + ICON_W * fx, CY + p.icy + ICON_H * fy];
+  };
+  const row = (r: number): [number, number] => [CX + 520, CY + LIST_TOP + r * ROW + 32];
+  PATH = [
+    // hover the pinned items
+    [0.0, 1600, 1010], [1.0, ...navPt(2)], [1.4, ...navPt(2)], [1.8, ...navPt(3)], [2.1, ...navPt(3)],
+    // rest on Launch Film (it lifts open), then pick up the photo
+    [2.9, ...g(1, 0.55, 0.55)], [3.5, ...g(1, 0.55, 0.55)],
+    [4.05, ...g(4, 0.5, 0.48)], [4.2, ...g(4, 0.5, 0.48)],
+    // drag it over the folders into Brand Kit
+    [5.0, ...g(3, 0.5, 0.25)], [5.7, ...g(2, 0.45, 0.3)], [6.2, ...g(0, 0.52, 0.45)], [6.45, ...g(0, 0.5, 0.5)],
+    // list view, down the rows, back to grid
+    [7.4, ...g(0, 1.2, 1.5)], [8.4, ...gL], [8.75, ...gL],
+    [9.6, ...row(1)], [10.2, ...row(3)], [10.8, ...row(6)], [11.5, ...gG], [11.85, ...gG],
+    // the tint switch, twice
+    [12.8, ...gm(5, 4, 0.5, 1.4)], [13.5, ...sw], [13.85, ...sw],
+    [15.2, ...g(9, 0.4, 0.9)], [16.0, ...g(7, 0.52, 0.5)], [17.0, ...g(7, 0.52, 0.5)], [18.1, ...sw], [18.45, ...sw],
+    [19.8, ...g(10, 0.6, 1.3)], [21, 1600, 1010],
+  ];
+}
+
+/** The cursor at time t: eased in-out between stops, bowed sideways by up to 35 px; still on a hold. */
+export function cursorAt(t: number): [number, number] {
+  for (let i = 0; i < PATH.length - 1; i++) {
+    const a = PATH[i];
+    const b = PATH[i + 1];
+    if (t <= b[0]) {
+      const u = eio(prog(t, a[0], b[0]));
+      const dx = b[1] - a[1];
+      const dy = b[2] - a[2];
+      const len = Math.hypot(dx, dy);
+      if (!len) return [a[1], a[2]];
+      const bow = Math.sin(u * Math.PI) * Math.min(70, len * 0.09);
+      return [lerp(a[1], b[1], u) + (-dy / len) * bow * 0.5, lerp(a[2], b[2], u) + (dx / len) * bow * 0.5];
+    }
+  }
+  const l = PATH[PATH.length - 1];
+  return [l[1], l[2]];
+}
+```
+
+#### `src/lib/dust.ts` (copy this exactly)
+```ts
+// The tint swap: a noise mask that eats the top layer outward from the switch, and the dust it sheds.
+import { FILE, ITEMS } from "../content";
+import { CX, CY, G, ICON_W, S, SH, gridPos } from "./layout";
+import { T, cl, lerp } from "./timeline";
+
+/** The mask is a quarter-size alpha map (one cell per 4 × 4 stage pixels). */
+const MW = 480;
+const MH = 270;
+/** The soft edge of the dissolve front, in noise units. */
+const EDGE = 0.06;
+/** How long the dust of one swap lives, and when the swap is done (the layers trade places). */
+const DUST_LIFE = 3.6;
+export const SWAP_AT = 1.9;
+
+function hash(x: number, y: number) {
+  const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return h - Math.floor(h);
+}
+function vnoise(x: number, y: number) {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const xf = x - xi;
+  const yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf);
+  const v = yf * yf * (3 - 2 * yf);
+  return lerp(lerp(hash(xi, yi), hash(xi + 1, yi), u), lerp(hash(xi, yi + 1), hash(xi + 1, yi + 1), u), v);
+}
+
+type Particle = {
+  x: number;
+  y: number;
+  /** When this grain lets go (the mask's threshold under it). */
+  T: number;
+  dx: number;
+  dy: number;
+  s: number;
+  life: number;
+  k: number;
+  ph: number;
+  /** Palette slot 0–3; sparks use slot 4. */
+  ci: number;
+  sp: boolean;
+};
+
+let NOISE = new Float32Array(0);
+let MAXD = 1;
+let PARTS: Particle[] = [];
+let mctx: CanvasRenderingContext2D;
+let mimg: ImageData;
+let mcv: HTMLCanvasElement;
+
+/** Distance from the switch plus value noise (large blobs, finer breakup, grain): the order things dissolve in. */
+function noiseAt(X: number, Y: number, x: number, y: number) {
+  const d = Math.hypot(X - G.sw.cx, Y - G.sw.cy) / MAXD;
+  const n = vnoise(X / 170, Y / 170) * 0.62 + vnoise(X / 44, Y / 44) * 0.22 + hash(x, y) * 0.16;
+  return d * 1.2 + n * 0.42;
+}
+
+export function buildNoise() {
+  mcv = document.createElement("canvas");
+  mcv.width = MW;
+  mcv.height = MH;
+  mctx = mcv.getContext("2d")!;
+  mimg = mctx.createImageData(MW, MH);
+  NOISE = new Float32Array(MW * MH);
+  MAXD = Math.hypot(Math.max(G.sw.cx, S - G.sw.cx), Math.max(G.sw.cy, SH - G.sw.cy));
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) NOISE[y * MW + x] = noiseAt(x * 4, y * 4, x, y);
+}
+
+/** The mask at `local` seconds into a swap, as a PNG data URL (white, alpha = what is still there). */
+export function maskURL(local: number) {
+  const a = mimg.data;
+  for (let i = 0; i < MW * MH; i++) {
+    const v = cl(1 - (local - NOISE[i]) / EDGE);
+    a[i * 4] = a[i * 4 + 1] = a[i * 4 + 2] = 255;
+    a[i * 4 + 3] = (v * 255) | 0;
+  }
+  mctx.putImageData(mimg, 0, 0);
+  return mcv.toDataURL();
+}
+
+function mk(x: number, y: number, ci: number, rnd: () => number): Particle {
+  const dx = x - G.sw.cx;
+  const dy = y - G.sw.cy;
+  const dl = Math.hypot(dx, dy) || 1;
+  const mx = cl((x / 4) | 0, 0, MW - 1);
+  const my = cl((y / 4) | 0, 0, MH - 1);
+  return {
+    x,
+    y,
+    T: NOISE[my * MW + mx],
+    dx: dx / dl,
+    dy: dy / dl,
+    s: 1.4 + rnd() * 2.4,
+    life: 1.1 + rnd() * 0.8,
+    k: rnd(),
+    ph: rnd() * 6.28,
+    ci,
+    sp: rnd() < 0.08,
+  };
+}
+
+/** Grains only where the look changes: 300 on each folder, a few on the active pill, the switch, the mark and the storage bar. */
+export function buildParts() {
+  PARTS = [];
+  let seed = 11;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  for (let i = 0; i < ITEMS.length; i++) {
+    if (ITEMS[i].file) continue;
+    const p = gridPos(ITEMS[i].sec, ITEMS[i].sec === 0 && i > FILE ? (i % 6) - 1 : i % 6, i);
+    const x0 = CX + p.icx;
+    const y0 = CY + p.icy;
+    for (let k = 0; k < 300; k++) {
+      const u = rnd();
+      const v = rnd();
+      const x = x0 + u * ICON_W;
+      const y = y0 + 8 + v * 128;
+      const front = v > 0.22;
+      PARTS.push(mk(x, y, front ? (v > 0.5 ? 1 : 0) : 2 + (rnd() < 0.4 ? 1 : 0), rnd));
+    }
+  }
+  const pill = G.items[1];
+  const extras: [number, number, number, number, number][] = [
+    [pill.x, pill.y, pill.w, pill.h, 120],
+    [G.sw.x, G.sw.y, G.sw.w, G.sw.h, 60],
+    [16 + 12, 24 + 4, 32, 32, 40],
+    [32, 1030, 180, 6, 40],
+  ];
+  for (const [x, y, w, h, n] of extras)
+    for (let k = 0; k < n; k++) PARTS.push(mk(x + rnd() * w, y + rnd() * h, rnd() < 0.5 ? 0 : 1, rnd));
+}
+
+/** Draws both swaps' dust at time t: each grain drifts up-left and away from the switch, wobbles, shrinks and fades. */
+export function drawDust(ctx: CanvasRenderingContext2D, t: number, palettes: [string[], string[]]) {
+  ctx.clearRect(0, 0, S, SH);
+  for (const [t0, pal] of [
+    [T.dis1, palettes[0]],
+    [T.dis2, palettes[1]],
+  ] as const) {
+    const local = t - t0;
+    if (local < -0.01 || local > DUST_LIFE) continue;
+    for (const p of PARTS) {
+      const tau = local - p.T;
+      if (tau < 0 || tau > p.life) continue;
+      const u = tau / p.life;
+      const e = 1 - Math.pow(1 - u, 2.2);
+      const sp = 90 + p.k * 150;
+      let x = p.x;
+      let y = p.y;
+      x += (p.dx * sp * 0.5 - 70 - p.k * 90) * e * 1.5 + Math.sin(tau * 4 + p.ph) * 12 * u;
+      y += (p.dy * sp * 0.5 - 110 - p.k * 150) * e * 1.4 + Math.cos(tau * 3.2 + p.ph) * 9 * u;
+      ctx.globalAlpha = Math.pow(1 - u, 1.5) * (p.sp ? 1 : 0.9);
+      ctx.fillStyle = p.sp ? pal[4] : pal[p.ci];
+      const s = p.s * (1 - u * 0.55);
+      ctx.fillRect(x, y, s, s);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+```
+
+#### `src/lib/render.ts` (copy this exactly)
+```ts
+// One frame of the loop. Two copies of the window (mint on top, lavender under it) are drawn from the same time t;
+// the tint swap dissolves the top one away. Hover pill, row highlight and folder lift ease toward their targets
+// (frame-rate independent), so `render(t)` replays them from 0 when it jumps: a pure function of t.
+import { FILE, ITEMS, TARGET } from "../content";
+import { cursorAt } from "./cursor";
+import { SWAP_AT, drawDust, maskURL } from "./dust";
+import { CX, CY, G, ICON_H, ICON_W, LIST_ROWS, LIST_TOP, ROW, SECH, gridPos, itemPos } from "./layout";
+import { T, cl, eio, eoq, eout, lerp, listAmt, pressAmt, prog } from "./timeline";
+
+type ItemParts = {
+  el: HTMLElement;
+  ic: HTMLElement;
+  nm: HTMLElement;
+  mt: HTMLElement;
+  ex: HTMLElement;
+  fold: HTMLElement | null;
+  fr: HTMLElement | null;
+  pps: HTMLElement[];
+  gl: HTMLElement | null;
+  rolls: HTMLElement[];
+};
+
+type LayerParts = {
+  el: HTMLElement;
+  its: ItemParts[];
+  drag: HTMLElement;
+  badge: HTMLElement;
+  hov: HTMLElement;
+  items: HTMLElement[];
+  sw: HTMLElement;
+  th: HTMLElement;
+  fill: HTMLElement;
+  ind: HTMLElement;
+  segG: HTMLElement;
+  segL: HTMLElement;
+  secs: HTMLElement[];
+  cols: HTMLElement;
+  rowhl: HTMLElement;
+  secRolls: HTMLElement[];
+};
+
+export type Parts = {
+  stage: HTMLElement;
+  A: LayerParts;
+  B: LayerParts;
+  dust: CanvasRenderingContext2D;
+  cursor: SVGElement;
+  /** Dust colours of the first and second swap (read from the tokens). */
+  palettes: [string[], string[]];
+};
+
+const q = <E extends Element = HTMLElement>(root: ParentNode, part: string) =>
+  root.querySelector<E>(`[data-part="${part}"]`)!;
+const qa = (root: ParentNode, part: string) => [...root.querySelectorAll<HTMLElement>(`[data-part="${part}"]`)];
+
+function layerParts(el: HTMLElement): LayerParts {
+  const its = qa(el, "it").map((d) => {
+    const fold = d.querySelector<HTMLElement>('[data-part="fold"]');
+    const roll = d.querySelector<HTMLElement>('[data-part="roll"]');
+    return {
+      el: d,
+      ic: q(d, "ic"),
+      nm: q(d, "nm"),
+      mt: q(d, "mt"),
+      ex: q(d, "ex"),
+      fold,
+      fr: fold && q(fold, "fr"),
+      pps: fold ? qa(fold, "pp") : [],
+      gl: fold && q(fold, "gl"),
+      rolls: roll ? [...roll.querySelectorAll<HTMLElement>("i")] : [],
+    };
+  });
+  return {
+    el,
+    its,
+    drag: q(el, "drag"),
+    badge: q(el, "badge"),
+    hov: q(el, "hov"),
+    items: qa(q(el, "pinned"), "item"),
+    sw: q(el, "switch"),
+    th: q(el, "thumb"),
+    fill: q(el, "fill"),
+    ind: q(el, "ind"),
+    segG: q(el, "seg-grid"),
+    segL: q(el, "seg-list"),
+    secs: qa(el, "sec"),
+    cols: q(el, "cols"),
+    rowhl: q(el, "rowhl"),
+    secRolls: [...q(el, "sec-count").querySelectorAll<HTMLElement>("i")],
+  };
+}
+
+function palette(el: HTMLElement) {
+  const cs = getComputedStyle(el);
+  return [1, 2, 3, 4, 5].map((n) => cs.getPropertyValue(`--dust-${n}`).trim());
+}
+
+export function collectParts(stage: HTMLElement): Parts {
+  const A = layerParts(q(stage, "layer-a"));
+  const B = layerParts(q(stage, "layer-b"));
+  return {
+    stage,
+    A,
+    B,
+    dust: q<HTMLCanvasElement>(stage, "dust").getContext("2d")!,
+    cursor: q<SVGElement>(stage, "cursor"),
+    palettes: [palette(A.el), palette(B.el)],
+  };
+}
+
+/* ---------- eased state, per layer ---------- */
+
+type LayerState = { open: number[]; hov: number; hy: number; rh: number; ry: number };
+type Key = "A" | "B";
+
+let st: Record<Key, LayerState>;
+let lastT = -1;
+let wasDrawn: Record<Key, boolean> = { A: false, B: false };
+let masked = false;
+
+function resetState() {
+  const fresh = (): LayerState => ({
+    open: new Array(ITEMS.length).fill(0),
+    hov: 0,
+    hy: G.items[1].y - G.navTop,
+    rh: 0,
+    ry: LIST_TOP,
+  });
+  st = { A: fresh(), B: fresh() };
+}
+
+/** Eases one layer's hover pill, list-row highlight and folder lifts toward where the cursor is. */
+function step(s: LayerState, t: number, dt: number, moved: boolean) {
+  const [mx, my] = cursorAt(t);
+  const dragging = moved && t >= T.press && t < T.release;
+  const kk = 1 - Math.exp(-dt * 14);
+  // the pill follows the hovered pinned item (not the open one)
+  let hi = -1;
+  G.items.forEach((r, i) => {
+    if (mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) hi = i;
+  });
+  s.hov += ((hi >= 0 && hi !== 1 ? 1 : 0) - s.hov) * kk;
+  if (hi >= 0) s.hy += (G.items[hi].y - G.navTop - s.hy) * (1 - Math.exp(-dt * 16));
+  // the row under the cursor once the list is in
+  const la = listAmt(t, 0);
+  let hr = -1;
+  if (la > 0.95) {
+    const ry = my - CY - LIST_TOP;
+    const r = Math.floor(ry / ROW);
+    if (mx > CX - 12 && mx < CX + 1536 + 12 && ry >= 0 && r < LIST_ROWS) hr = r;
+  }
+  s.rh += ((hr >= 0 ? 1 : 0) - s.rh) * kk;
+  if (hr >= 0) s.ry += (LIST_TOP + hr * ROW + 2 - s.ry) * (1 - Math.exp(-dt * 18));
+  // folders lift open under the cursor: a little on hover, more under a dragged file, all the way for the target
+  ITEMS.forEach((it, i) => {
+    if (it.file) return;
+    const p = itemPos(i, moved, t);
+    const ix = CX + p.icx;
+    const iy = CY + p.icy;
+    const w = ICON_W * p.s;
+    const h = ICON_H * p.s;
+    const inside = p.a < 0.5 && mx >= ix - 10 && mx <= ix + w + 10 && my >= iy - 14 && my <= iy + h + 40;
+    let target = 0;
+    if (inside) target = dragging ? (i === TARGET ? 1 : 0.42) : 0.55;
+    if (i === TARGET && moved && t >= T.release && t < T.release + 0.45) target = 1;
+    const sp = target > s.open[i] ? 11 : 6.5;
+    s.open[i] += (target - s.open[i]) * (1 - Math.exp(-dt * sp));
+  });
+}
+
+/** Which layer is on top at t, and how far into a swap (null when none is running). */
+function layersAt(t: number): { top: Key; bottom: Key; local: number | null } {
+  const d1 = t - T.dis1;
+  const d2 = t - T.dis2;
+  if (t < T.dis1) return { top: "A", bottom: "B", local: null };
+  if (t < T.dis2) return d1 < SWAP_AT ? { top: "A", bottom: "B", local: d1 } : { top: "B", bottom: "A", local: null };
+  return d2 < SWAP_AT ? { top: "B", bottom: "A", local: d2 } : { top: "A", bottom: "B", local: null };
+}
+
+/** The mint layer is the one the photo was dragged out of; it is set back (photo home) under the second swap. */
+const movedOf = (k: Key, t: number) => (k === "A" ? t < T.dis2 : true);
+
+/** Advances the eased state to t. Only drawn layers move; a layer coming into view takes the other one's state. */
+function advance(t: number, dt: number) {
+  const L = layersAt(t);
+  const drawn: Key[] = L.local !== null ? [L.top, L.bottom] : [L.top];
+  for (const k of drawn) {
+    if (!wasDrawn[k]) {
+      const o = st[k === "A" ? "B" : "A"];
+      st[k] = { open: o.open.slice(), hov: o.hov, hy: o.hy, rh: o.rh, ry: o.ry };
+    }
+    step(st[k], t, dt, movedOf(k, t));
+  }
+  wasDrawn = { A: false, B: false };
+  for (const k of drawn) wasDrawn[k] = true;
+  return { ...L, drawn };
+}
+
+/* ---------- drawing ---------- */
+
+function drawLayer(L: LayerParts, s: LayerState, t: number, moved: boolean) {
+  const dragging = moved && t >= T.press && t < T.release;
+
+  L.hov.style.transform = `translateY(${s.hy.toFixed(2)}px)`;
+  L.hov.style.opacity = s.hov.toFixed(3);
+
+  const la = listAmt(t, 0);
+  // the view toggle's indicator slides to List and back
+  L.ind.style.transform = `translateX(${(eio(prog(t, T.list, T.list + 0.35)) * (1 - eio(prog(t, T.grid, T.grid + 0.35))) * 40).toFixed(2)}px)`;
+  L.segG.style.color = `rgba(242,244,242,${(0.95 - 0.45 * la).toFixed(3)})`;
+  L.segL.style.color = `rgba(242,244,242,${(0.5 + 0.45 * la).toFixed(3)})`;
+  // section heads give way to the column heads
+  L.secs.forEach((e, r) => {
+    const a = listAmt(t, r * 6);
+    e.style.opacity = (1 - a).toFixed(3);
+    e.style.transform = `translateY(${(r * SECH + a * -12).toFixed(1)}px)`;
+  });
+  L.cols.style.opacity = la.toFixed(3);
+  L.cols.style.transform = `translateY(${((1 - la) * 8).toFixed(1)}px)`;
+  const todayRoll = moved ? eio(prog(t, T.release + 0.5, T.release + 0.9)) : 0;
+  L.secRolls.forEach((e) => (e.style.transform = `translateY(${(-todayRoll * 18).toFixed(2)}px)`));
+
+  L.rowhl.style.opacity = (s.rh * la).toFixed(3);
+  L.rowhl.style.transform = `translateY(${s.ry.toFixed(2)}px)`;
+
+  ITEMS.forEach((_, i) => {
+    const o = L.its[i];
+    const p = itemPos(i, moved, t);
+    // the list shows 13 rows; the rest fade out
+    const row = moved && i > FILE ? i - 1 : i;
+    let vis = 1;
+    if (row >= LIST_ROWS) vis = 1 - p.a;
+    if (i === FILE && moved) vis = t < T.release ? 1 : 1 - prog(t, T.release, T.release + 0.25);
+    o.el.style.opacity = vis.toFixed(3);
+    o.ic.style.transform = `translate(${p.icx.toFixed(2)}px,${p.icy.toFixed(2)}px) scale(${p.s.toFixed(4)})`;
+    o.nm.style.transform = `translate(${p.nx.toFixed(2)}px,${p.ny.toFixed(2)}px)`;
+    o.mt.style.transform = `translate(${p.mx.toFixed(2)}px,${p.my.toFixed(2)}px)`;
+    o.ex.style.opacity = p.a.toFixed(3);
+    o.ex.style.transform = `translate(0px,${(LIST_TOP + row * ROW + (1 - p.a) * 10).toFixed(1)}px)`;
+    // the photo's own tile stays as a ghost while it is dragged away
+    if (i === FILE) o.ic.style.opacity = dragging || (moved && t >= T.release) ? ".28" : "1";
+    if (o.fold && o.fr && o.gl) {
+      const op = s.open[i] * (1 - p.a);
+      const bump = i === TARGET && moved ? Math.sin(Math.PI * prog(t, T.release + 0.38, T.release + 0.86)) * 0.07 : 0;
+      o.fold.style.transform = `translateY(${(-op * 8).toFixed(2)}px) scale(${(1 + op * 0.05 + bump).toFixed(4)})`;
+      o.fr.style.transform = `rotateX(${(-op * 36).toFixed(2)}deg)`;
+      o.pps[0].style.transform = `translateY(${(18 - op * 24).toFixed(2)}px) rotate(${(2 + op * 4).toFixed(2)}deg)`;
+      // Brand Kit's photo print shows only once the file has landed
+      const landed = i === TARGET && moved ? eout(prog(t, T.release + 0.15, T.release + 0.6)) : 0;
+      if (i === TARGET) {
+        o.pps[1].style.opacity = landed.toFixed(3);
+        o.pps[1].style.transform = `translateY(${(30 - landed * 12 - op * 30).toFixed(2)}px) rotate(-2deg)`;
+      } else o.pps[1].style.transform = `translateY(${(22 - op * 20).toFixed(2)}px)`;
+      o.gl.style.opacity = (0.12 + op * 0.5).toFixed(3);
+      const rr = i === TARGET && moved ? eio(prog(t, T.release + 0.5, T.release + 0.9)) : 0;
+      o.rolls.forEach((e) => (e.style.transform = `translateY(${(-rr * 18).toFixed(2)}px)`));
+    }
+  });
+
+  // the dragged photo: lifts off its tile, trails the cursor with a lean, then shrinks into Brand Kit
+  let dOp = 0;
+  let dx = 0;
+  let dy = 0;
+  let dsc = 1;
+  let drot = 0;
+  if (moved && t >= T.press && t < T.release + 0.5) {
+    const lift = eoq(prog(t, T.press, T.press + 0.3));
+    const [lx, ly] = cursorAt(Math.max(T.press, t - 0.05));
+    const [px, py] = cursorAt(Math.max(T.press, t - 0.13));
+    const fp = itemPos(FILE, false, T.press);
+    const ox = CX + fp.icx + 16;
+    const oy = CY + fp.icy;
+    const hx = lx - 68 - 12;
+    const hy = ly - 68 - 10;
+    dx = lerp(ox, hx, lift);
+    dy = lerp(oy, hy, lift);
+    dsc = 1 + 0.05 * lift - 0.04 * Math.sin(Math.PI * prog(t, T.press, T.press + 0.25));
+    drot = cl((lx - px) * 0.06, -9, 9) * lift + cl((ly - py) * 0.02, -3, 3);
+    dOp = 1;
+    if (t >= T.release) {
+      const u = eio(prog(t, T.release, T.release + 0.36));
+      const g = gridPos(0, 0, 0);
+      const tx = CX + g.icx + 16;
+      const ty = CY + g.icy - 10;
+      dx = lerp(dx, tx, u);
+      dy = lerp(dy, ty, u);
+      dsc = lerp(dsc, 0.5, u);
+      drot = lerp(drot, -4, u);
+      dOp = 1 - prog(t, T.release + 0.14, T.release + 0.34);
+    }
+  }
+  L.drag.style.opacity = dOp.toFixed(3);
+  L.drag.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) rotate(${drot.toFixed(2)}deg) scale(${dsc.toFixed(3)})`;
+  L.badge.style.transform = `scale(${eoq(prog(t, T.press + 0.12, T.press + 0.4)).toFixed(3)})`;
+
+  // the tint switch: same in both layers, a little squash as it flips
+  const on = eio(prog(t, T.tint1, T.tint1 + 0.36)) * (1 - eio(prog(t, T.tint2, T.tint2 + 0.36)));
+  const squash =
+    1 + 0.18 * Math.sin(Math.PI * prog(t, T.tint1, T.tint1 + 0.36)) + 0.18 * Math.sin(Math.PI * prog(t, T.tint2, T.tint2 + 0.36));
+  L.th.style.transform = `translateX(${(on * 28).toFixed(2)}px) scaleX(${squash.toFixed(3)})`;
+  L.fill.style.opacity = on.toFixed(3);
+}
+
+/** Draws the loop at t seconds (wrapped to 0–21). */
+export function render(P: Parts, time: number) {
+  const t = ((time % T.LOOP) + T.LOOP) % T.LOOP;
+  let dt = t - lastT;
+  if (dt < 0 || dt > 0.25 || lastT < 0) {
+    // a jump: replay the eased state from 0 at 60 fps, so any t looks as it does in playback
+    resetState();
+    wasDrawn = { A: true, B: true };
+    lastT = -1;
+    for (let k = 0; k / 60 < t; k++) {
+      const f = k / 60;
+      advance(f, lastT < 0 ? 1 / 60 : f - lastT);
+      lastT = f;
+    }
+    dt = lastT < 0 ? 1 / 60 : t - lastT;
+  }
+  lastT = t;
+  const { top, bottom, local, drawn } = advance(t, dt);
+  const layer = (k: Key) => (k === "A" ? P.A : P.B);
+  for (const k of drawn) drawLayer(layer(k), st[k], t, movedOf(k, t));
+
+  const Top = layer(top);
+  const Bottom = layer(bottom);
+  Top.el.style.zIndex = "2";
+  Bottom.el.style.zIndex = "1";
+  if (local !== null) {
+    const u = maskURL(local);
+    Top.el.style.webkitMaskImage = Top.el.style.maskImage = `url(${u})`;
+    Top.el.style.webkitMaskSize = Top.el.style.maskSize = "100% 100%";
+    Bottom.el.style.webkitMaskImage = Bottom.el.style.maskImage = "none";
+    masked = true;
+  } else if (masked) {
+    for (const L of [P.A, P.B]) L.el.style.webkitMaskImage = L.el.style.maskImage = "none";
+    masked = false;
+  }
+  Bottom.el.style.visibility = local === null ? "hidden" : "visible";
+  Top.el.style.visibility = "visible";
+
+  drawDust(P.dust, t, P.palettes);
+  const [cx, cy] = cursorAt(t);
+  const pr = pressAmt(t);
+  P.cursor.style.transform = `translate(${(cx - 4).toFixed(1)}px,${(cy - 3).toFixed(1)}px) scale(${(1 - pr * 0.12).toFixed(3)})`;
+}
+```
+
+#### `src/lib/fonts.ts` (copy this exactly)
+```ts
+// Waits for every face the window uses and for the photos: the layout is measured from the text widths.
+import { AVATAR, PHOTO } from "../content";
+
+const FACES = ['400 1em "Geist"', '450 1em "Geist"', '500 1em "Geist"', '600 1em "Geist"', '400 1em "Geist Mono"'];
+
+function decode(src: string) {
+  const img = new Image();
+  img.src = src;
+  return img.decode().catch(() => undefined);
+}
+
+export async function loadAssets() {
+  try {
+    await Promise.all([...FACES.map((f) => document.fonts.load(f)), decode(PHOTO), decode(AVATAR)]);
+    await document.fonts.ready;
+  } catch {
+    // Fall back to system fonts; the layout is measured from whatever loaded.
+  }
+}
+```
+
+#### `src/lib/engine.ts` (copy this exactly)
+```ts
+// The clock: fit the stage, measure, then play the loop (or hold still for ?rec, ?t= and reduced motion).
+import { buildPath } from "./cursor";
+import { buildNoise, buildParts } from "./dust";
+import { loadAssets } from "./fonts";
+import { G, S, SH, rectOf } from "./layout";
+import { collectParts, render } from "./render";
+import { T } from "./timeline";
+
+declare global {
+  interface Window {
+    __render?: (t: number) => void;
+    __seek?: (t: number) => void;
+    __ready?: Promise<void>;
+    __DUR?: number;
+  }
+}
+
+/** Reduced motion: the photo held over the folders, mid-drag (the cover). */
+const STILL_T = 5.6;
+
+function measure(stage: HTMLElement, P: ReturnType<typeof collectParts>) {
+  const A = P.A;
+  G.nmW = A.its.map((o) => o.nm.offsetWidth);
+  G.mtW = A.its.map((o) => o.mt.offsetWidth);
+  G.items = A.items.map((e) => rectOf(e, stage));
+  G.navTop = G.items[0].y;
+  const sw = rectOf(A.sw, stage);
+  G.sw = { ...sw, cx: sw.x + sw.w / 2, cy: sw.y + sw.h / 2 };
+  G.segG = rectOf(A.segG, stage);
+  G.segL = rectOf(A.segL, stage);
+}
+
+export function startEngine(stage: HTMLElement) {
+  const params = new URLSearchParams(location.search);
+  const rec = params.has("rec");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const tParam = params.get("t");
+
+  const fit = () => {
+    // Whole pixels at 1920 × 1080 (left 0, top 0, scale 1), so text lands on the same subpixels as in the video.
+    const k = Math.min(innerWidth / S, innerHeight / SH);
+    stage.style.left = `${(innerWidth - S) / 2}px`;
+    stage.style.top = `${(innerHeight - SH) / 2}px`;
+    stage.style.transform = `scale(${k})`;
+  };
+  fit();
+  addEventListener("resize", fit);
+
+  let raf = 0;
+  let alive = true;
+  window.__DUR = T.LOOP;
+  window.__ready = loadAssets().then(() => {
+    if (!alive) return;
+    const P = collectParts(stage);
+    measure(stage, P);
+    buildPath();
+    buildNoise();
+    buildParts();
+    window.__render = (t: number) => render(P, t);
+    window.__seek = window.__render;
+    if (rec || reduced || tParam !== null) {
+      render(P, rec ? 0 : tParam !== null ? Number(tParam) || 0 : STILL_T);
+      return;
+    }
+    const t0 = performance.now();
+    const loop = (now: number) => {
+      render(P, (now - t0) / 1000);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+  });
+
+  return () => {
+    alive = false;
+    cancelAnimationFrame(raf);
+    removeEventListener("resize", fit);
+  };
+}
+```
+
+### What to keep exactly
+- **`T`**, the eases and every `prog(t, a, b)`; `listAmt`'s 26-ms stagger; the gap-closing delays (40 / 25 ms).
+- **The cursor path** in `buildPath()`: its stops are measured from the real sidebar items, the toggle and the switch,
+  so the measuring in `engine.ts` must run after the fonts load.
+- **The noise and the particle seed** (`hash`, `vnoise`, `noiseAt`, the Park–Miller generator with seed 11 and its
+  draw order), so the dissolve front and the dust land where they did.
+- **Layer order**: lavender (`layer-b`) under mint (`layer-a`); the top layer is the masked one; during a swap both are
+  drawn, otherwise the bottom one is hidden.
+- **The replay** in `render()`: on a jump it resets the eased state and steps it from 0 at 60 fps (`k / 60`), so
+  `__render(t)` equals playback.
+
+### Playback and the recording switch
+- Live: the loop plays from 0 on the page's own clock and repeats every 21 s.
+- `?rec` in the URL: no clock; the page draws t = 0. `window.__render(t)` draws loop moment t (wrapped to 0 – 21 s; a
+  pure function of t), `window.__seek` is the same, `window.__ready` resolves once the faces and photos are in and the
+  window is measured, `window.__DUR` is 21.
+- `?t=14.5` opens on loop moment 14.5, still.
+
+### Reduced motion (`prefers-reduced-motion: reduce`)
+No clock: one still at loop moment 5.6 (the photo carried over Interface, mid-drag).
+
+## Build order
+1. Create the project, fetch the fonts and photos, delete the demo files, and add `index.html`, `main.tsx`,
+   `tokens.css`, `global.css`, `content.ts`.
+2. Add the components and their CSS Modules, then the `lib/` files. Run it with `?rec`, wait for `window.__ready`,
+   and check a few `__render(t)` moments; then without it: the loop plays.
+3. Check the moments in Done when, a resize, phone and wide windows, reduced motion.
+
+## Done when
+- [ ] `npm run build` passes with TypeScript strict and `npm run lint` exits 0; the production build logs no console
+      messages and requests nothing outside its origin.
+- [ ] 1920 × 1080 with `?rec` after `__ready`:
+      `__render(1.2)`: the hover pill behind Documents, Projects open with its accent bar.
+      `__render(3.3)`: Launch Film lifted with its front tilted open.
+      `__render(5.6)`: the photo (badge "1") carried over Interface, which is half open; the photo's own tile a ghost.
+      `__render(7.5)`: Brand Kit "13 items" with a photo print in it, Today "5 items", Client Notes moved left.
+      `__render(9.6)`: list view, 13 rows with Size / Modified / Kind, the second row lit.
+      `__render(14.45)`: the first tint dissolving outward from the Tint switch into the second, dust in the air.
+      `__render(16.5)`: the second tint, the Renders folder lifted under the cursor.
+      `__render(t)` twice, or after a jump to another moment, gives the same pixels.
+- [ ] Without `?rec`: the loop plays and repeats, and in development (StrictMode) only one clock runs.
+- [ ] No scroll at any size; resizing re-fits; the stage stays centred on phones and wide windows.
+- [ ] Reduced motion: the still (two screenshots 1 s apart are identical).
+
+## Make it yours
+- **Words, counts, dates and the sidebar:** `content.ts`.
+- **Colours and the two tints:** `tokens.css` (ground, panels, ink, tints and their dust colours).
+- **The motion:** `T` in `timeline.ts`; the cursor's route in `cursor.ts`; the dissolve and dust in `dust.ts`.

@@ -1514,7 +1514,7 @@ export function DashboardView({
   const firstName = profile.firstName.trim();
 
   return (
-    <div className="flex-1 overflow-y-auto px-4 py-6 pb-24 md:px-8 md:py-7">
+    <div className="flex-1 overflow-y-auto bg-black text-white px-4 py-6 pb-24 md:px-8 md:py-7">
       <div className="mx-auto max-w-[1360px] space-y-5">
         {/* Top Utility Search + Notifications + XP/Streak */}
         <div className="flex flex-wrap items-center justify-between gap-3">
